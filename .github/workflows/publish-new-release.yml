@@ -1,0 +1,25 @@
+# Reproduction of rudderlabs/rudder-sdk-js .github/workflows/publish-new-release.yml
+# Simplified to the vulnerable pattern only.
+# Original runs on [self-hosted, Linux, X64] — we use ubuntu-latest for safe demo.
+
+name: Publish New Release (Reproduction)
+
+on:
+  pull_request:
+    types:
+      - closed
+
+jobs:
+  get-release-inputs:
+    name: Get Release Inputs
+    runs-on: ubuntu-latest
+    # BUG: No job-level `if: github.event.pull_request.merged == true` guard
+    # Any closed PR (even unmerged from a fork) triggers this job
+    steps:
+      - name: Extract release info from branch
+        id: extract-release-info
+        if: startsWith(github.event.pull_request.head.ref, 'release/') || startsWith(github.event.pull_request.head.ref, 'hotfix-release/')
+        # VULNERABLE: Direct interpolation of attacker-controlled branch name
+        run: |
+          branch_name="${{ github.event.pull_request.head.ref }}"
+          echo "Branch name: $branch_name"
